@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+
+import java.util.List;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
@@ -82,6 +84,67 @@ public class AuthService {
                 "access-token", jwt,
                 "role", role
         );
+    }
+
+     public List<User> getAllUsers() {
+        return userRepository.findAll();
+    }
+
+    public User getUserById(Long id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    }
+
+
+    
+
+     @Transactional
+    public User createUser(User user) {
+        if (user.getEmail() == null || user.getEmail().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is required");
+        }
+        if (userRepository.findByEmail(user.getEmail()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
+        }
+        // Encode password before saving
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        // Default role if missing
+        if (user.getRole() == null || user.getRole().isBlank()) {
+            user.setRole("USER");
+        } else {
+            user.setRole(user.getRole().toUpperCase());
+        }
+        return userRepository.save(user);
+    }
+
+    @Transactional
+    public User updateUser(Long id, User updatedUser) {
+        User user = getUserById(id);
+
+        if (updatedUser.getFirstName() != null) user.setFirstName(updatedUser.getFirstName());
+        if (updatedUser.getLastName() != null) user.setLastName(updatedUser.getLastName());
+        if (updatedUser.getEmail() != null && !updatedUser.getEmail().isBlank() && !updatedUser.getEmail().equals(user.getEmail())) {
+            if (userRepository.findByEmail(updatedUser.getEmail()).isPresent()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
+            }
+            user.setEmail(updatedUser.getEmail());
+        }
+        if (updatedUser.getPhone() != null) user.setPhone(updatedUser.getPhone());
+        if (updatedUser.getCountry() != null) user.setCountry(updatedUser.getCountry());
+        if (updatedUser.getLanguage() != null) user.setLanguage(updatedUser.getLanguage());
+        if (updatedUser.getRole() != null) user.setRole(updatedUser.getRole().toUpperCase());
+        if (updatedUser.getPassword() != null && !updatedUser.getPassword().isBlank()) {
+            user.setPassword(passwordEncoder.encode(updatedUser.getPassword()));
+        }
+
+        return userRepository.save(user);
+    }
+
+
+    @Transactional
+    public void deleteUser(Long id) {
+        User user = getUserById(id);
+        userRepository.delete(user);
     }
 
     @Transactional

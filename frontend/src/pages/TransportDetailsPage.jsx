@@ -17,40 +17,64 @@ export default function TransportDetailsPage() {
   }, [id]);
 
   const submitNote = () => {
-    let userId = null;
+    let token = null;
+    let userEmail = null;
+
     try {
-      const token = localStorage.getItem("token");
+      token = localStorage.getItem("token");
       if (token) {
         const decoded = jwtDecode(token);
-        userId = decoded.userId || decoded.sub || null;
+
+        // ✅ Always take email from `sub`
+        if (decoded.sub) {
+          userEmail = decoded.sub;
+        } else {
+          console.warn("No email (sub) found in token:", decoded);
+        }
       }
     } catch (err) {
       console.error("Error decoding token", err);
     }
 
-    if (!userId) {
+    if (!userEmail) {
       alert("You must be logged in to rate this transport.");
       return;
     }
 
     axios
-      .post("http://localhost:8086/api/transport-ratings", {
-        transportId: parseInt(id),
-        userId,
-        note,
-      })
+      .post(
+        "http://localhost:8086/api/transport-ratings",
+        {
+          transportId: parseInt(id, 10),
+          userEmail, // 👈 send email instead of userId
+          note,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      )
       .then(() => alert("Rating submitted!"))
       .catch((err) => {
-        console.error("Error submitting rating:", err);
-        alert("Failed to submit rating.");
+        console.error("Error submitting rating:", err.response || err.message);
+        alert("Failed to submit rating. Check console for details.");
       });
   };
 
+
   if (!transport) return <div style={{ padding: "20px" }}>Loading...</div>;
+
+    const handleLogout = () => {
+    // Example: Clear tokens, redirect, or just show a message
+    localStorage.removeItem("token"); // if you're storing JWT
+    alert("You have been logged out.");
+    window.location.href = "/"; // redirect to login page
+  };
 
   return (
     <>
-      <Navbar />
+      <Navbar onLogout={handleLogout} />
       <div style={{ padding: "30px", backgroundColor: "#fafafa", color: "#000" }}>
         {/* Title */}
         <h2 style={{ fontSize: "2rem", marginBottom: "20px", color: "#333" }}>
@@ -118,20 +142,37 @@ export default function TransportDetailsPage() {
         {/* Book Button */}
         {transport.available && (
           <div style={{ marginTop: "30px", textAlign: "center" }}>
-            <button
-              style={{
-                padding: "10px 20px",
-                backgroundColor: "#1976d2",
-                color: "#fff",
-                border: "none",
-                borderRadius: "5px",
-                cursor: "pointer",
-                fontWeight: "bold",
-              }}
-            >
-              Book
-            </button>
-          </div>
+           <button
+            onClick={() => {
+             if (!transport.phoneNumber) {
+              alert("No WhatsApp number available for this transport.");
+              return;
+             }
+
+        // Ensure correct international format (example: Morocco +212)
+              let phone = transport.phoneNumber;
+            if (phone.startsWith("0")) {
+            phone = "+212" + phone.substring(1);
+            }
+
+            const message = `Hello, I would like to book your transport service (${transport.carName}) from ${transport.targetLocation}.`;
+            const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+
+           window.open(url, "_blank");
+         }}
+        style={{
+         padding: "10px 20px",
+          backgroundColor: "#25D366", // WhatsApp green
+          color: "#fff",
+          border: "none",
+          borderRadius: "5px",
+          cursor: "pointer",
+          fontWeight: "bold",
+         }}
+     >
+        Book via WhatsApp
+      </button>
+            </div>
         )}
 
         {/* Rating Section */}

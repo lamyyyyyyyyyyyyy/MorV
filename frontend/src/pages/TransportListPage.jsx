@@ -52,9 +52,16 @@ export default function TransportListPage() {
     }
   };
 
+  const handleLogout = () => {
+    // Example: Clear tokens, redirect, or just show a message
+    localStorage.removeItem("token"); // if you're storing JWT
+    alert("You have been logged out.");
+    window.location.href = "/"; // redirect to login page
+  };
+
   return (
     <Box sx={{ backgroundColor: "#fff", minHeight: "100vh" }}>
-      <Navbar />
+      <Navbar onLogout={handleLogout} />
       <Container maxWidth="lg" sx={{ mt: 4 , minHeight: "100vh", backgroundColor: "#ffffff",}}>
         <Typography variant="h4" gutterBottom fontWeight="bold" color="black">
           🚐 Available Transports in Morocco

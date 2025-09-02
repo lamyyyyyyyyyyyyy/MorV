@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.List;
 
 @RestController
 @RequestMapping("/auth")
@@ -48,4 +49,29 @@ public ResponseEntity<?> register(@RequestBody Map<String, String> request) {
     }
 }
 
+@GetMapping("/users")
+public List<User> getAllUsers() {
+    return authService.getAllUsers();
+}
+
+@GetMapping("/users/{id}")
+public User getUser(@PathVariable Long id) {
+    return authService.getUserById(id);
+}
+
+@PostMapping("/users")
+public User createUser(@RequestBody User user) {
+    return authService.createUser(user);
+}
+
+@PutMapping("/users/{id}")
+public User updateUser(@PathVariable Long id, @RequestBody User user) {
+    return authService.updateUser(id, user);
+}
+
+@DeleteMapping("/users/{id}")
+public ResponseEntity<?> deleteUser(@PathVariable Long id) {
+    authService.deleteUser(id);
+    return ResponseEntity.ok(Map.of("message", "User deleted successfully"));
+}
 }

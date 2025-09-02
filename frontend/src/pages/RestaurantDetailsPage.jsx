@@ -16,41 +16,66 @@ export default function RestaurantDetailsPage() {
       .catch((err) => console.error("Error loading restaurant:", err));
   }, [id]);
 
-  const submitNote = () => {
-    let userId = null;
-    try {
-      const token = localStorage.getItem("token");
-      if (token) {
-        const decoded = jwtDecode(token);
-        userId = decoded.userId || decoded.sub || null;
+const submitNote = () => {
+  let token = null;
+  let userEmail = null;
+
+  try {
+    token = localStorage.getItem("token");
+    if (token) {
+      const decoded = jwtDecode(token);
+
+      // ✅ Always take email from `sub`
+      if (decoded.sub) {
+        userEmail = decoded.sub;
+      } else {
+        console.warn("No email (sub) found in token:", decoded);
       }
-    } catch (err) {
-      console.error("Error decoding token", err);
     }
+  } catch (err) {
+    console.error("Error decoding token", err);
+  }
 
-    if (!userId) {
-      alert("You must be logged in to rate this restaurant.");
-      return;
-    }
+  if (!userEmail) {
+    alert("You must be logged in with a valid account to rate this restaurant.");
+    return;
+  }
 
-    axios
-      .post("http://localhost:8085/api/ratings", {
-        restaurantId: parseInt(id),
-        userId,
-        note: note,
-      })
-      .then(() => alert("Rating submitted!"))
-      .catch((err) => {
-        console.error("Error submitting rating:", err);
-        alert("Failed to submit rating.");
-      });
-  };
+  axios
+    .post(
+      "http://localhost:8085/api/restaurant-rating",
+      {
+        restaurantId: parseInt(id, 10),
+        userEmail, // 👈 send email instead of userId
+        note,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    )
+    .then(() => alert("Rating submitted!"))
+    .catch((err) => {
+      console.error("Error submitting rating:", err.response || err.message);
+      alert("Failed to submit rating. Check console for details.");
+    });
+};
+
 
   if (!restaurant) return <div style={{ padding: "20px" }}>Loading...</div>;
 
+   const handleLogout = () => {
+    // Example: Clear tokens, redirect, or just show a message
+    localStorage.removeItem("token"); // if you're storing JWT
+    alert("You have been logged out.");
+    window.location.href = "/"; // redirect to login page
+  };
+
+
   return (
     <>
-      <Navbar />
+      <Navbar onLogout={handleLogout} />
       <div style={{ padding: "30px", backgroundColor: "#fafafa", color: "#000" }}>
         <h2 style={{ fontSize: "2rem", marginBottom: "20px", color: "#333" }}>
           {restaurant.name}
@@ -101,6 +126,38 @@ export default function RestaurantDetailsPage() {
                   boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
                 }}
               >
+                 {table.imageUrl ? (
+            <img
+             src={`http://localhost:8085${table.imageUrl}`}
+            alt="Table"
+            style={{
+              width: "100%",
+              height: "150px",
+              objectFit: "cover",
+              borderRadius: "8px",
+             marginBottom: "12px",
+          }}
+          onError={(e) =>
+         (e.target.src = "https://via.placeholder.com/240x150?text=No+Image")
+      }
+        />
+      ) : (
+       <div
+        style={{
+        width: "100%",
+        height: "150px",
+        background: "#eee",
+        borderRadius: "8px",
+        marginBottom: "12px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: "#777",
+          }}
+         >
+            No Table Image
+             </div>
+               )}
                 <div style={{ marginBottom: "8px" }}>
                   <strong>Seats:</strong> {table.numberOfSeats}
                 </div>
@@ -112,20 +169,39 @@ export default function RestaurantDetailsPage() {
                     <span style={{ color: "red" }}>Unavailable</span>
                   )}
                 </div>
-                <button
-                  style={{
-                    width: "100%",
-                    padding: "8px 0",
-                    backgroundColor: "#1976d2",
-                    color: "#fff",
-                    border: "none",
-                    borderRadius: "4px",
-                    cursor: "pointer",
-                    fontWeight: "bold",
-                  }}
-                >
-                  Reserve
-                </button>
+               <button
+  onClick={() => {
+    if (!restaurant.phoneNumber) {
+      alert("No WhatsApp number available for this restaurant.");
+      return;
+    }
+
+    // Ensure correct international format (example: Morocco +212)
+    let phone = restaurant.phoneNumber;
+    if (phone.startsWith("0")) {
+      phone = "+212" + phone.substring(1);
+    }
+
+    const message = `Hello, I would like to reserve a table for ${table.numberOfSeats} seats at ${restaurant.name}.`;
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+
+    window.open(url, "_blank");
+  }}
+  style={{
+    width: "100%",
+    padding: "8px 0",
+    backgroundColor: "#25D366",
+    color: "#fff",
+    border: "none",
+    borderRadius: "4px",
+    cursor: "pointer",
+    fontWeight: "bold",
+  }}
+>
+  Reserve via WhatsApp
+</button>
+
+
               </div>
             ))}
           </div>

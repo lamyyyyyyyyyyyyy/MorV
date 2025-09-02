@@ -19,6 +19,9 @@ public class Room {
     private String imageUrl;
     private Double price;
 
+    @Enumerated(EnumType.STRING)
+    private RoomStatus status = RoomStatus.AVAILABLE;
+
     @ManyToOne
     @JoinColumn(name = "hotel_id")
     @com.fasterxml.jackson.annotation.JsonIgnore

@@ -9,3 +9,4 @@ public interface HotelRepository extends JpaRepository<Hotel, Long> {
 
     List<Hotel> findByUserId(String userId);
 }
+

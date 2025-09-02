@@ -20,6 +20,8 @@ import SaveIcon from "@mui/icons-material/Save";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 
+import NavbarAdmin from "../components/NavbarAdmin";
+
 export default function AddCityPage() {
   // ======= STATE =======
   const [form, setForm] = useState({
@@ -243,28 +245,19 @@ export default function AddCityPage() {
       alert("Failed to delete city");
     }
   };
+  const handleLogout = () => {
+      // Example: Clear tokens, redirect, or just show a message
+      localStorage.removeItem("token"); // if you're storing JWT
+      alert("You have been logged out.");
+      window.location.href = "/"; // redirect to login page
+    };
 
   return (
     <>
-      <nav
-        style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 1000,
-          padding: "16px",
-          backgroundColor: "#ffffff",
-          boxShadow: "0px 2px 10px rgba(0,0,0,0.1)",
-          marginBottom: "20px",
-        }}
-      >
-        <span style={{ color: "#007bff", fontWeight: "bold", fontSize: "28px" }}>
-          ✈ MORVision.
-        </span>
-      </nav>
+      
+      <NavbarAdmin onLogout={handleLogout} />
 
-      <Box p={10} sx={{ backgroundColor: "#f9fafb", minHeight: "100vh" }}>
+      <Box p={5} sx={{ backgroundColor: "#f9fafb", minHeight: "100vh" }}>
         <Typography variant="h4" gutterBottom color="black">
           ➕ Add a New City
         </Typography>

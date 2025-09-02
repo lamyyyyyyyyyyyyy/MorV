@@ -3,7 +3,6 @@ import { useParams } from "react-router-dom";
 import axios from "axios";
 import Navbar from "../components/Navbar";
 import { jwtDecode } from "jwt-decode";
-
 export default function HotelDetailsPage() {
   const { id } = useParams();
   const [hotel, setHotel] = useState(null);
@@ -16,41 +15,70 @@ export default function HotelDetailsPage() {
       .catch((err) => console.error("Error loading hotel:", err));
   }, [id]);
 
-  const submitNote = () => {
-     let userId = null;
+const submitNote = () => {
+  let token = null;
+  let userEmail = null;
+
   try {
-    const token = localStorage.getItem("token");
+    token = localStorage.getItem("token");
     if (token) {
       const decoded = jwtDecode(token);
-      userId = decoded.userId || decoded.sub || null; // 🔁 sub is usually the email
+
+      // ✅ Always take email from `sub`
+      if (decoded.sub) {
+        userEmail = decoded.sub;
+      } else {
+        console.warn("No email (sub) found in token:", decoded);
+      }
     }
   } catch (err) {
     console.error("Error decoding token", err);
   }
 
-  if (!userId) {
-    alert("You must be logged in to rate this hotel.");
+  if (!userEmail) {
+    alert("You must be logged in with a valid account to rate this hotel.");
     return;
   }
-    axios
-      .post("http://localhost:8084/api/ratings", {
-        hotelId: parseInt(id),
-        userId,
-        note: note,
-      })
-      .then(() => alert("Rating submitted!"))
-      .catch((err) => {
-        console.error("Error submitting rating:", err);
-        alert("Failed to submit rating.");
-      });
-  };
+
+  axios
+    .post(
+      "http://localhost:8084/api/ratings",
+      {
+        hotelId: parseInt(id, 10),
+        userEmail, // 👈 send email instead of userId
+        note,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    )
+    .then(() => alert("Rating submitted!"))
+    .catch((err) => {
+      console.error("Error submitting rating:", err.response || err.message);
+      alert("Failed to submit rating. Check console for details.");
+    });
+};
+
+
+
+
 
   if (!hotel) return <div style={{ padding: "20px" }}>Loading...</div>;
+
+   const handleLogout = () => {
+    // Example: Clear tokens, redirect, or just show a message
+    localStorage.removeItem("token"); // if you're storing JWT
+    alert("You have been logged out.");
+    window.location.href = "/"; // redirect to login page
+  };
+
 
   return (
      <>
       
-      <Navbar />
+     <Navbar onLogout={handleLogout} />
     <div style={{ padding: "30px", backgroundColor: "#fafafa", color: "#000" }}>
       {/* Hotel Title */}
       <h2 style={{ fontSize: "2rem", marginBottom: "20px", color: "#333" }}>
@@ -144,18 +172,35 @@ export default function HotelDetailsPage() {
               <div style={{ marginBottom: "10px" }}>{room.price} MAD</div>
               <button
                 style={{
-                  width: "100%",
-                  padding: "8px 0",
-                  backgroundColor: "#1976d2",
-                  color: "#fff",
-                  border: "none",
-                  borderRadius: "4px",
-                  cursor: "pointer",
-                  fontWeight: "bold",
-                }}
-              >
-                Book
-              </button>
+                width: "100%",
+                padding: "8px 0",
+               backgroundColor: "#25D366", // WhatsApp green
+               color: "#fff",
+              border: "none",
+              borderRadius: "4px",
+              cursor: "pointer",
+              fontWeight: "bold",
+            }}
+             onClick={() => {
+             if (!hotel.phoneNumber) {
+           alert("No WhatsApp number available for this hotel.");
+          return;
+          }
+
+    // Ensure correct format
+         let phone = String(hotel.phoneNumber).trim();
+         if (phone.startsWith("0")) {
+            phone = "+212" + phone.substring(1);
+           }
+
+          const message = `Hello, I want to book the ${room.category} room at ${hotel.name}.`;
+          const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+          window.open(whatsappUrl, "_blank");
+             }}
+            >
+                  Book via WhatsApp
+           </button>
+
             </div>
           ))}
         </div>

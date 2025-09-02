@@ -50,9 +50,17 @@ export default function HotelListPage() {
     }
   };
 
+  const handleLogout = () => {
+    // Example: Clear tokens, redirect, or just show a message
+    localStorage.removeItem("token"); // if you're storing JWT
+    alert("You have been logged out.");
+    window.location.href = "/"; // redirect to login page
+  };
+
   return (
     <>
-      <Navbar />
+      <Navbar onLogout={handleLogout} />
+      <Box  sx={{ minHeight: "100vh", bgcolor: "white" }}>
       <Container maxWidth="lg" sx={{ mt: 4 }}>
         <Typography variant="h4" gutterBottom fontWeight="bold" color= "black">
           🏨 Explore Hotels in Morocco
@@ -134,6 +142,7 @@ export default function HotelListPage() {
           )}
         </Grid>
       </Container>
+      </Box>
     </>
   );
 }

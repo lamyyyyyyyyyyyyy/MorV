@@ -16,9 +16,17 @@ export default function CityDetailsPage() {
 
   if (!city) return <div style={{ padding: "20px" }}>Loading...</div>;
 
+  const handleLogout = () => {
+    // Example: Clear tokens, redirect, or just show a message
+    localStorage.removeItem("token"); // if you're storing JWT
+    alert("You have been logged out.");
+    window.location.href = "/"; // redirect to login page
+  };
+
+
   return (
     <>
-      <Navbar />
+      <Navbar onLogout={handleLogout} />
       <div style={{ padding: "30px", backgroundColor: "#fafafa", color: "#000" }}>
         {/* City Title */}
         <h2 style={{ fontSize: "1.2rem", marginBottom: "8px", color: "#333" }}>
@@ -60,7 +68,7 @@ export default function CityDetailsPage() {
         )}
 
         {/* Lieux Section */}
-        <h3 style={{ color: "#222", marginBottom: "16px" }}>Lieux to Visit</h3>
+        <h3 style={{ color: "#222", marginBottom: "16px" }}>Places to Visit</h3>
         {city.lieux?.length > 0 ? (
           <div style={{ display: "flex", flexWrap: "wrap", gap: "20px" }}>
             {city.lieux.map((lieu, i) => (

@@ -15,7 +15,7 @@ import TransportListPage from './pages/TransportListPage';
 import TransportDetailsPage from "./pages/TransportDetailsPage";
 import AddCityPage from './pages/AddCityPage';
 import CityDetails from './pages/CityDetails';
-
+import AdminUserManagementPage from './pages/AdminUserManagementPage';
 
 function AppRoutes() {
   const [isRegister, setIsRegister] = useState(true);
@@ -83,6 +83,8 @@ function AppRoutes() {
       <Route path="/partner/add-restaurant" element={isAuthenticated && userRole === "RESTAURANT_MANAGER" ? <AddRestaurantPage /> : <Navigate to="/" /> } />
       <Route  path="/partner/add-transport" element={ isAuthenticated && userRole === "TRANSPORT_MANAGER"  ? <AddTransportPage /> : <Navigate to="/" /> } />
       <Route path="/admin/add-city" element={isAuthenticated && userRole === "ADMIN" ? <AddCityPage /> : <Navigate to="/" />} />
+      <Route path="/admin/users" element={isAuthenticated && userRole === "ADMIN" ? <AdminUserManagementPage /> : <Navigate to="/" />} />
+
       
       {/* ✅ Make /hotels and /hotel/:id accessible even before login */}
       <Route path="/hotels" element={<HotelListPage />} />

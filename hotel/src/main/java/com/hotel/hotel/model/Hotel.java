@@ -23,6 +23,7 @@ public class Hotel {
     private String videoUrl;
     private String userId;
     private String phoneNumber;
+    private String stripeAccountId;
 
     @Column(length = 1000)
     private String imageUrl;
